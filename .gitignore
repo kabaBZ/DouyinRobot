@@ -110,3 +110,6 @@ current.png
 optimized.png
 screenshot_backups/
 face/
+
+# 腾讯云密钥（不要提交）
+config/credentials.json

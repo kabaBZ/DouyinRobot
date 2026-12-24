@@ -14,22 +14,23 @@
 - [x] **颜值检测**
 - [x] **人脸识别**
 - [x] **自动点赞**
-- [x] **自动关注**
+- [x] **自动收藏**
 - [x] 随机防 Ban
 
 ##  原理
 
 - 打开《抖音短视频》APP，进入主界面
 - 获取手机截图，并对截图进行压缩 (Size < 1MB)；
-- 请求 [人脸识别 API](http://ai.qq.com/)；
+- 请求 [腾讯云人脸识别 API](https://cloud.tencent.com/product/fr)（DetectFace）；
 - 解析返回的人脸 Json 信息，对人脸检测切割；
-- 当颜值大于门限值 `BEAUTY_THRESHOLD`时，点赞并关注；
+- 当画面中只有一张男性人脸且颜值大于门限值 `BEAUTY_THRESHOLD`时，点赞并收藏；
 - 下一页，返回第一步；
 
 ## 使用教程
 - Python 版本：3.11 及以上，依赖使用 [uv](https://docs.astral.sh/uv/) 管理
 - 确保电脑已安装 `adb`（Windows 未安装时会自动使用 `Tools/adb.exe`），并开启手机 USB 调试
-- 在 [ai.qq.com](https://ai.qq.com) 免费申请 `AppKey` 和 `AppID`
+- 在 [腾讯云人脸识别控制台](https://console.cloud.tencent.com/aiface) 开通「人脸识别」服务，获取 `SecretId` 和 `SecretKey`（每月有 1 万次免费调用额度；注意不是需要企业认证的「人脸核身」）
+- 复制 `config/credentials.example.json` 为 `config/credentials.json` 并填入 `secret_id` 和 `secret_key`；也可以设置环境变量 `TENCENT_SECRET_ID` 和 `TENCENT_SECRET_KEY`
 1. 获取源码：`git clone https://github.com/wangshub/Douyin-Bot.git`
 2. 进入源码目录： `cd Douyin-Bot`
 3. 安装依赖： `uv sync`
@@ -40,10 +41,9 @@
 ## 注意
 
 - 目前暂时只适配了 一加5(1920x1080 分辨率)，如果手机不是该分辨率，请修改 `config/` 文件夹下面的配置文件；
+- 点赞 / 收藏按钮位置每轮从截图中自动识别，无需在配置里填写；
 - `config.json`配置文件参考：
     - `center_point`: 屏幕中心点`(x, y)`，区域范围 `rx, ry`
-    - `follow_bottom`: 关注按钮位置`(x, y)`，区域范围 `rx, ry`
-    - `star_bottom`: 点赞按钮位置`(x, y)`，区域范围 `rx, ry`
     
 
 ## 脸部截取

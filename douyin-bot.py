@@ -10,9 +10,8 @@ if sys.version_info.major != 3:
     print('Please run under Python3')
     exit(1)
 try:
-    from common import debug, config, screenshot
+    from common import debug, config, screenshot, tencent_face, ui
     from common.auto_adb import auto_adb
-    from common import apiutil
     from common.compression import resize_image
 except Exception as ex:
     print(ex)
@@ -21,11 +20,6 @@ except Exception as ex:
     exit(1)
 
 VERSION = "0.0.1"
-
-# 我申请的 Key，随便用，嘻嘻嘻
-# 申请地址 http://ai.qq.com
-AppID = '1106858595'
-AppKey = 'bNUNgOpY6AeeJjFu'
 
 FACE_PATH = 'face/'
 
@@ -36,24 +30,11 @@ config = config.open_accordant_config()
 # 审美标准
 BEAUTY_THRESHOLD = 80
 
-# 最小年龄
-GIRL_MIN_AGE = 18
+# 目标性别：'male'（男性，gender 50~100）或 'female'（女性，gender 0~49）
+TARGET_GENDER = 'male'
 
-
-def yes_or_no():
-    """
-    检查是否已经为启动程序做好了准备
-    """
-    while True:
-        yes_or_no = str(input('请确保手机打开了 ADB 并连接了电脑，'
-                              '然后打开手机软件，确定开始？[y/n]:'))
-        if yes_or_no == 'y':
-            break
-        elif yes_or_no == 'n':
-            print('谢谢使用', end='')
-            exit(0)
-        else:
-            print('请重新输入')
+# 最多命中次数（点赞 + 收藏），0 表示不限制；可通过环境变量 MAX_HITS 设置
+MAX_HITS = int(os.environ.get('MAX_HITS', '0'))
 
 
 def _random_bias(num):
@@ -62,7 +43,6 @@ def _random_bias(num):
     :param num:
     :return:
     """
-    print('num = ', num)
     return random.randint(-num, num)
 
 
@@ -82,27 +62,15 @@ def next_page():
     time.sleep(1.5)
 
 
-def follow_user():
+def tap(point):
     """
-    关注用户
+    点击屏幕坐标（带随机偏移）
+    :param point: (x, y)
     :return:
     """
     cmd = 'shell input tap {x} {y}'.format(
-        x=config['follow_bottom']['x'] + _random_bias(10),
-        y=config['follow_bottom']['y'] + _random_bias(10)
-    )
-    adb.run(cmd)
-    time.sleep(0.5)
-
-
-def thumbs_up():
-    """
-    点赞
-    :return:
-    """
-    cmd = 'shell input tap {x} {y}'.format(
-        x=config['star_bottom']['x'] + _random_bias(10),
-        y=config['star_bottom']['y'] + _random_bias(10)
+        x=point[0] + _random_bias(10),
+        y=point[1] + _random_bias(10)
     )
     adb.run(cmd)
     time.sleep(0.5)
@@ -119,6 +87,7 @@ def main():
     screenshot.check_screenshot()
     os.makedirs(FACE_PATH, exist_ok=True)
 
+    hits = 0
     while True:
         next_page()
 
@@ -130,44 +99,47 @@ def main():
         with open('optimized.png', 'rb') as bin_data:
             image_data = bin_data.read()
 
-        ai_obj = apiutil.AiPlat(AppID, AppKey)
-        rsp = ai_obj.face_detectface(image_data, 0)
-
-        major_total = 0
-        minor_total = 0
-
-        if rsp['ret'] == 0:
-            beauty = 0
-            for face in rsp['data']['face_list']:
-                print(face)
-                face_area = (face['x'], face['y'], face['x']+face['width'], face['y']+face['height'])
-                print(face_area)
-                with Image.open("optimized.png") as img:
-                    cropped_img = img.crop(face_area).convert('RGB')
-                cropped_img.save(FACE_PATH + str(face['face_id']) + '.png')
-                # 性别判断
-                if face['beauty'] > beauty and face['gender'] < 50:
-                    beauty = face['beauty']
-
-                if face['age'] > GIRL_MIN_AGE:
-                    major_total += 1
-                else:
-                    minor_total += 1
-
-            # 是个美人儿~关注点赞走一波
-            if beauty > BEAUTY_THRESHOLD and major_total > minor_total:
-                print('发现漂亮妹子！！！')
-                thumbs_up()
-                follow_user()
-
-        else:
-            print(rsp)
+        try:
+            faces = tencent_face.detect_faces(image_data)
+        except tencent_face.TencentFaceError as ex:
+            print(ex)
             continue
+
+        # 只处理单人画面
+        if len(faces) != 1:
+            if len(faces) > 1:
+                print('检测到 {} 张人脸，不是单人画面，跳过'.format(len(faces)))
+            continue
+
+        face = faces[0]
+        print(face)
+        face_area = (face['x'], face['y'], face['x']+face['width'], face['y']+face['height'])
+        with Image.open("optimized.png") as img:
+            cropped_img = img.crop(face_area).convert('RGB')
+        cropped_img.save('{}{}_0.png'.format(FACE_PATH, int(time.time() * 1000)))
+
+        # 性别判断：[0~49] 为女性，[50~100] 为男性
+        is_target_gender = face['gender'] >= 50 if TARGET_GENDER == 'male' else face['gender'] < 50
+
+        # 单人、目标性别且颜值超过阈值：点赞 + 收藏
+        if is_target_gender and face['beauty'] > BEAUTY_THRESHOLD:
+            # 不同视频布局（竖屏/横屏）按钮纵向位置会变化，从当前截图动态定位
+            buttons = ui.find_action_buttons(screenshot.SCREENSHOT_FILE)
+            if not buttons:
+                print('未能定位点赞/收藏按钮，跳过')
+                continue
+            print('发现符合条件的目标，点赞 + 收藏！')
+            print(buttons)
+            tap(buttons['like'])
+            tap(buttons['favorite'])
+            hits += 1
+            if MAX_HITS and hits >= MAX_HITS:
+                print('已累计 {} 次点赞 + 收藏，退出'.format(hits))
+                return
 
 
 if __name__ == '__main__':
     try:
-        # yes_or_no()
         main()
     except KeyboardInterrupt:
         adb.run('kill-server')
