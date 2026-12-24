@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import os
 import sys
 import random
 import time
@@ -9,7 +10,7 @@ if sys.version_info.major != 3:
     print('Please run under Python3')
     exit(1)
 try:
-    from common import debug, config, screenshot, UnicodeStreamFilter
+    from common import debug, config, screenshot
     from common.auto_adb import auto_adb
     from common import apiutil
     from common.compression import resize_image
@@ -26,7 +27,6 @@ VERSION = "0.0.1"
 AppID = '1106858595'
 AppKey = 'bNUNgOpY6AeeJjFu'
 
-DEBUG_SWITCH = True
 FACE_PATH = 'face/'
 
 adb = auto_adb()
@@ -117,6 +117,7 @@ def main():
     print('激活窗口并按 CONTROL + C 组合键退出')
     debug.dump_device_info()
     screenshot.check_screenshot()
+    os.makedirs(FACE_PATH, exist_ok=True)
 
     while True:
         next_page()
@@ -124,7 +125,7 @@ def main():
         time.sleep(1)
         screenshot.pull_screenshot()
 
-        resize_image('autojump.png', 'optimized.png', 1024*1024)
+        resize_image(screenshot.SCREENSHOT_FILE, 'optimized.png', 1024*1024)
 
         with open('optimized.png', 'rb') as bin_data:
             image_data = bin_data.read()
@@ -141,9 +142,9 @@ def main():
                 print(face)
                 face_area = (face['x'], face['y'], face['x']+face['width'], face['y']+face['height'])
                 print(face_area)
-                img = Image.open("optimized.png")
-                cropped_img = img.crop(face_area).convert('RGB')
-                cropped_img.save(FACE_PATH + face['face_id'] + '.png')
+                with Image.open("optimized.png") as img:
+                    cropped_img = img.crop(face_area).convert('RGB')
+                cropped_img.save(FACE_PATH + str(face['face_id']) + '.png')
                 # 性别判断
                 if face['beauty'] > beauty and face['gender'] < 50:
                     beauty = face['beauty']

@@ -5,8 +5,8 @@
 import subprocess
 import os
 import sys
+from io import BytesIO
 from PIL import Image
-from io import StringIO
 
 try:
     from common.auto_adb import auto_adb
@@ -15,9 +15,11 @@ except Exception as ex:
     print('请将脚本放在项目根目录中运行')
     print('请检查项目根目录中的 common 文件夹是否存在')
     exit(1)
+
 adb = auto_adb()
 # SCREENSHOT_WAY 是截图方法，经过 check_screenshot 后，会自动递减，不需手动修改
 SCREENSHOT_WAY = 3
+SCREENSHOT_FILE = 'current.png'
 
 
 def pull_screenshot():
@@ -35,11 +37,13 @@ def pull_screenshot():
             binary_screenshot = binary_screenshot.replace(b'\r\n', b'\n')
         elif SCREENSHOT_WAY == 1:
             binary_screenshot = binary_screenshot.replace(b'\r\r\n', b'\n')
-        return Image.open(StringIO(binary_screenshot))
+        with open(SCREENSHOT_FILE, 'wb') as f:
+            f.write(binary_screenshot)
+        return Image.open(BytesIO(binary_screenshot))
     elif SCREENSHOT_WAY == 0:
-        adb.run('shell screencap -p /sdcard/autojump.png')
-        adb.run('pull /sdcard/autojump.png .')
-        return Image.open('./autojump.png')
+        adb.run('shell screencap -p /sdcard/{file}'.format(file=SCREENSHOT_FILE))
+        adb.run('pull /sdcard/{file} .'.format(file=SCREENSHOT_FILE))
+        return Image.open('./' + SCREENSHOT_FILE)
 
 
 def check_screenshot():
@@ -47,9 +51,9 @@ def check_screenshot():
     检查获取截图的方式
     """
     global SCREENSHOT_WAY
-    if os.path.isfile('autojump.png'):
+    if os.path.isfile(SCREENSHOT_FILE):
         try:
-            os.remove('autojump.png')
+            os.remove(SCREENSHOT_FILE)
         except Exception:
             pass
     if SCREENSHOT_WAY < 0:

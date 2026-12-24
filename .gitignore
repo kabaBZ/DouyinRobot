@@ -104,3 +104,9 @@ venv.bak/
 
 # mypy
 .mypy_cache/
+
+# Douyin-Bot runtime artifacts
+current.png
+optimized.png
+screenshot_backups/
+face/

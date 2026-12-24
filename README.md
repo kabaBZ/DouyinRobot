@@ -16,7 +16,6 @@
 - [x] **自动点赞**
 - [x] **自动关注**
 - [x] 随机防 Ban
-- [ ] 自动回复
 
 ##  原理
 
@@ -28,13 +27,15 @@
 - 下一页，返回第一步；
 
 ## 使用教程
-- Python版本：3.0及以上
-- 相关软件工具安装和使用步骤请参考 [wechat_jump_game](https://github.com/wangshub/wechat_jump_game) 和 [Android 操作步骤](https://github.com/wangshub/wechat_jump_game/wiki/Android-%E5%92%8C-iOS-%E6%93%8D%E4%BD%9C%E6%AD%A5%E9%AA%A4)
+- Python 版本：3.11 及以上，依赖使用 [uv](https://docs.astral.sh/uv/) 管理
+- 确保电脑已安装 `adb`（Windows 未安装时会自动使用 `Tools/adb.exe`），并开启手机 USB 调试
 - 在 [ai.qq.com](https://ai.qq.com) 免费申请 `AppKey` 和 `AppID`
 1. 获取源码：`git clone https://github.com/wangshub/Douyin-Bot.git`
 2. 进入源码目录： `cd Douyin-Bot`
-3. 安装依赖： `pip install -r requirements.txt`
-4. 运行程序：`python douyin-bot.py`
+3. 安装依赖： `uv sync`
+4. 运行程序：`uv run python douyin-bot.py`
+
+> Windows 下如未配置 `adb` 环境变量，程序会自动使用 `Tools/adb.exe`。
 
 ## 注意
 

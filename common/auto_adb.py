@@ -13,17 +13,12 @@ class auto_adb():
             self.adb_path = adb_path
         except OSError:
             if platform.system() == 'Windows':
-                adb_path = os.path.join('Tools', "adb", 'adb.exe')
+                adb_path = os.path.join('Tools', 'adb.exe')
                 try:
                     subprocess.Popen(
                         [adb_path], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
                     self.adb_path = adb_path
-                except OSError:
-                    pass
-            else:
-                try:
-                    subprocess.Popen(
-                        [adb_path], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                    return
                 except OSError:
                     pass
             print('请安装 ADB 及驱动并配置环境变量')
@@ -71,6 +66,3 @@ class auto_adb():
         process = os.popen(self.adb_path + ' shell getprop ro.build.version.release')
         output = process.read()
         return output
-
-    def adb_path(self):
-        return self.adb_path
