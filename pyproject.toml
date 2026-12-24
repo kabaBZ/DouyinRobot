@@ -1,7 +1,7 @@
 [project]
 name = "douyin-bot"
 version = "0.0.1"
-description = "抖音机器人：自动翻页、颜值检测、自动点赞关注"
+description = "抖音机器人：自动翻页、颜值检测、自动点赞收藏"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
@@ -11,3 +11,20 @@ dependencies = [
 
 [tool.uv]
 package = false
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "BLE", "SIM", "PL", "RUF", "S"]
+# 中文全角标点在字符串/注释/文档字符串中是正常用法
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.format]
+quote-style = "single"

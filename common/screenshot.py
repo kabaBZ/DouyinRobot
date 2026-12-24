@@ -1,69 +1,64 @@
-# -*- coding: utf-8 -*-
-"""
-手机屏幕截图的代码
-"""
+"""手机屏幕截图"""
+
 import subprocess
-import os
 import sys
 from io import BytesIO
-from PIL import Image
+from pathlib import Path
+
+from PIL import Image, UnidentifiedImageError
 
 try:
-    from common.auto_adb import auto_adb
-except Exception as ex:
+    from common.auto_adb import AutoAdb
+except ImportError as ex:
     print(ex)
     print('请将脚本放在项目根目录中运行')
     print('请检查项目根目录中的 common 文件夹是否存在')
-    exit(1)
+    sys.exit(1)
 
-adb = auto_adb()
-# SCREENSHOT_WAY 是截图方法，经过 check_screenshot 后，会自动递减，不需手动修改
-SCREENSHOT_WAY = 3
 SCREENSHOT_FILE = 'current.png'
+MAX_SCREENSHOT_WAY = 3
+CRLF_SCREENSHOT_WAY = 2
+CR_SCREENSHOT_WAY = 1
+_SCREENSHOT_ERRORS = (OSError, ValueError, UnidentifiedImageError)
 
 
-def pull_screenshot():
-    """
-    获取屏幕截图，目前有 0 1 2 3 四种方法，未来添加新的平台监测方法时，
-    可根据效率及适用性由高到低排序
-    """
-    global SCREENSHOT_WAY
-    if 1 <= SCREENSHOT_WAY <= 3:
-        process = subprocess.Popen(
-            adb.adb_path + ' shell screencap -p',
-            shell=True, stdout=subprocess.PIPE)
-        binary_screenshot = process.stdout.read()
-        if SCREENSHOT_WAY == 2:
-            binary_screenshot = binary_screenshot.replace(b'\r\n', b'\n')
-        elif SCREENSHOT_WAY == 1:
-            binary_screenshot = binary_screenshot.replace(b'\r\r\n', b'\n')
-        with open(SCREENSHOT_FILE, 'wb') as f:
-            f.write(binary_screenshot)
-        return Image.open(BytesIO(binary_screenshot))
-    elif SCREENSHOT_WAY == 0:
-        adb.run('shell screencap -p /sdcard/{file}'.format(file=SCREENSHOT_FILE))
-        adb.run('pull /sdcard/{file} .'.format(file=SCREENSHOT_FILE))
-        return Image.open('./' + SCREENSHOT_FILE)
+class Screenshot:
+    """获取屏幕截图，自动从 3 到 0 选择可用的截图方式"""
 
+    def __init__(self) -> None:
+        self.adb = AutoAdb()
+        self.way = MAX_SCREENSHOT_WAY
+        self.file = SCREENSHOT_FILE
 
-def check_screenshot():
-    """
-    检查获取截图的方式
-    """
-    global SCREENSHOT_WAY
-    if os.path.isfile(SCREENSHOT_FILE):
-        try:
-            os.remove(SCREENSHOT_FILE)
-        except Exception:
-            pass
-    if SCREENSHOT_WAY < 0:
+    def pull(self) -> Image.Image:
+        """获取屏幕截图，目前有 0 1 2 3 四种方法，按效率及适用性由高到低排序"""
+        if 1 <= self.way <= MAX_SCREENSHOT_WAY:
+            result = subprocess.run(  # noqa: S603 - 固定参数列表，不经过 shell
+                [self.adb.adb_path, 'shell', 'screencap', '-p'],
+                capture_output=True,
+                check=False,
+            )
+            binary_screenshot = result.stdout
+            if self.way == CRLF_SCREENSHOT_WAY:
+                binary_screenshot = binary_screenshot.replace(b'\r\n', b'\n')
+            elif self.way == CR_SCREENSHOT_WAY:
+                binary_screenshot = binary_screenshot.replace(b'\r\r\n', b'\n')
+            Path(self.file).write_bytes(binary_screenshot)
+            return Image.open(BytesIO(binary_screenshot))
+        self.adb.run(f'shell screencap -p /sdcard/{self.file}')
+        self.adb.run(f'pull /sdcard/{self.file} .')
+        return Image.open('./' + self.file)
+
+    def check(self) -> None:
+        """检查获取截图的方式，自动选择可用的方法"""
+        Path(self.file).unlink(missing_ok=True)
+        while self.way >= 0:
+            try:
+                with self.pull() as im:
+                    im.load()
+                print(f'采用方式 {self.way} 获取截图')
+                return
+            except _SCREENSHOT_ERRORS:
+                self.way -= 1
         print('暂不支持当前设备')
         sys.exit()
-    try:
-        im = pull_screenshot()
-        im.load()
-        im.close()
-        print('采用方式 {} 获取截图'.format(SCREENSHOT_WAY))
-    except Exception:
-        SCREENSHOT_WAY -= 1
-        check_screenshot()

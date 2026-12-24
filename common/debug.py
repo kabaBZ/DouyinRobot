@@ -1,40 +1,29 @@
-# -*- coding: utf-8 -*-
-"""
-设备信息调试输出
-"""
+"""设备信息调试输出"""
+
 import sys
 
 try:
-    from common.auto_adb import auto_adb
+    from common.auto_adb import AutoAdb
 except ImportError as ex:
     print(ex)
     print('请将脚本放在项目根目录中运行')
     print('请检查项目根目录中的 common 文件夹是否存在')
-    exit(1)
+    sys.exit(1)
 
-adb = auto_adb()
+adb = AutoAdb()
 
 
-def dump_device_info():
-    """
-    显示设备信息
-    """
-    size_str = adb.get_screen()
-    device_str = adb.test_device_detail()
-    phone_os_str = adb.test_device_os()
-    density_str = adb.test_density()
-    print("""**********
-Screen: {size}
-Density: {dpi}
-Device: {device}
-Phone OS: {phone_os}
-Host OS: {host_os}
-Python: {python}
-**********""".format(
-        size=size_str.replace('\n', ''),
-        dpi=density_str.replace('\n', ''),
-        device=device_str.replace('\n', ''),
-        phone_os=phone_os_str.replace('\n', ''),
-        host_os=sys.platform,
-        python=sys.version
-    ))
+def dump_device_info() -> None:
+    """显示设备信息"""
+    size_str = adb.get_screen().strip()
+    density_str = adb.test_density().strip()
+    device_str = adb.test_device_detail().strip()
+    phone_os_str = adb.test_device_os().strip()
+    print(f"""**********
+Screen: {size_str}
+Density: {density_str}
+Device: {device_str}
+Phone OS: {phone_os_str}
+Host OS: {sys.platform}
+Python: {sys.version}
+**********""")

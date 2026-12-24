@@ -113,3 +113,6 @@ face/
 
 # 腾讯云密钥（不要提交）
 config/credentials.json
+
+# ruff
+.ruff_cache/

@@ -20,10 +20,11 @@
 ##  原理
 
 - 打开《抖音短视频》APP，进入主界面
-- 获取手机截图，并对截图进行压缩 (Size < 1MB)；
+- 获取手机截图，先从截图定位右侧点赞/收藏按钮（不同竖屏/横屏布局位置自动识别），定位不到通常是直播，直接跳过；
+- 对截图进行压缩 (Size < 1MB)；
 - 请求 [腾讯云人脸识别 API](https://cloud.tencent.com/product/fr)（DetectFace）；
 - 解析返回的人脸 Json 信息，对人脸检测切割；
-- 当画面中只有一张男性人脸且颜值大于门限值 `BEAUTY_THRESHOLD`时，点赞并收藏；
+- 当画面中所有人脸都是男性（单人或多人都可，其中有任意一张非男性则跳过）时：取最高颜值，大于 `BEAUTY_THRESHOLD`（80）且小于 `FAVORITE_THRESHOLD`（90）点赞，大于等于 `FAVORITE_THRESHOLD`（90）收藏；
 - 下一页，返回第一步；
 
 ## 使用教程
@@ -35,6 +36,7 @@
 2. 进入源码目录： `cd Douyin-Bot`
 3. 安装依赖： `uv sync`
 4. 运行程序：`uv run python douyin-bot.py`
+5. 代码检查与格式化：`uv run ruff check .`、`uv run ruff format .`
 
 > Windows 下如未配置 `adb` 环境变量，程序会自动使用 `Tools/adb.exe`。
 
