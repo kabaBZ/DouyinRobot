@@ -24,7 +24,7 @@
 - 对截图进行压缩 (Size < 1MB)；
 - 请求 [腾讯云人脸识别 API](https://cloud.tencent.com/product/fr)（DetectFace）；
 - 解析返回的人脸 Json 信息，对人脸检测切割；
-- 当画面中所有人脸都是男性（单人或多人都可，其中有任意一张非男性则跳过）时：取最高颜值，大于 `BEAUTY_THRESHOLD`（80）且小于 `FAVORITE_THRESHOLD`（90）点赞，大于等于 `FAVORITE_THRESHOLD`（90）收藏；
+- 当画面中所有人脸都是男性且年龄在 18~40 岁之间（单人或多人都可，其中有任意一张不符合则跳过）时：取最高颜值，大于 `BEAUTY_THRESHOLD`（80）且小于 `FAVORITE_THRESHOLD`（90）点赞，大于等于 `FAVORITE_THRESHOLD`（90）收藏；
 - 下一页，返回第一步；
 
 ## 使用教程

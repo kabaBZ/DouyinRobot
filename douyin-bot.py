@@ -33,6 +33,10 @@ TARGET_GENDER = 'male'
 MALE_GENDER_MIN = 50
 FEMALE_GENDER_MAX = 49
 
+# 年龄限制（含边界）
+MIN_AGE = 18
+MAX_AGE = 40
+
 # 最多命中次数（点赞 + 收藏），0 表示不限制；可通过环境变量 MAX_HITS 设置
 MAX_HITS = int(os.environ.get('MAX_HITS', '0'))
 
@@ -78,6 +82,11 @@ class DouyinBot:
         return face['gender'] <= FEMALE_GENDER_MAX
 
     @staticmethod
+    def is_target_age(face: Face) -> bool:
+        """年龄判断：MIN_AGE ~ MAX_AGE 岁（含边界）"""
+        return MIN_AGE <= face['age'] <= MAX_AGE
+
+    @staticmethod
     def choose_action(beauty: int) -> str | None:
         """颜值 >= 90 收藏，80 < 颜值 < 90 点赞，否则不操作"""
         if beauty >= FAVORITE_THRESHOLD:
@@ -109,9 +118,12 @@ class DouyinBot:
             return False
         print(faces)
 
-        # 单人或多人都可，但所有检测到的人脸都必须为目标性别
-        if not all(self.is_target_gender(face) for face in faces):
-            print(f'检测到 {len(faces)} 张人脸，并非全部为目标性别，跳过')
+        # 单人或多人都可，但所有检测到的人脸都必须为目标性别且年龄在限制范围内
+        if not all(self.is_target_gender(face) and self.is_target_age(face) for face in faces):
+            print(
+                f'检测到 {len(faces)} 张人脸，'
+                f'并非全部为目标性别且年龄在 {MIN_AGE}-{MAX_AGE} 岁，跳过'
+            )
             return False
 
         self.save_face_crops(faces)
@@ -123,7 +135,7 @@ class DouyinBot:
             return False
 
         action_name = '收藏' if action == 'favorite' else '点赞'
-        print(f'发现符合条件的目标（颜值 {face["beauty"]}），{action_name}！')
+        print(f'发现符合条件的目标（年龄 {face["age"]}，颜值 {face["beauty"]}），{action_name}！')
         print(buttons)
         self.tap(buttons[action])
         if action == 'like':
